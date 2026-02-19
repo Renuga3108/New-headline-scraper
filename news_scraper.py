@@ -1,42 +1,18 @@
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.chrome.options import Options
+import requests
 from bs4 import BeautifulSoup
-import time
 import os
 
-# Setup Chrome options
-options = Options()
-options.add_argument("--headless")  # Run without opening window
-service = Service(executable_path="chromedriver.exe")
+response = requests.get("https://timesofindia.indiatimes.com/", timeout=30)
+response.raise_for_status()
 
-# Launch browser
-driver = webdriver.Chrome(service=service, options=options)
-driver.get("https://timesofindia.indiatimes.com/")
-time.sleep(5)  # Wait for page to load
+headline_divs = BeautifulSoup(response.text, "html.parser").find_all("div", class_="CRKrj")
 
-# Parse the page
-soup = BeautifulSoup(driver.page_source, "html.parser")
-driver.quit()
+headlines = [div.get_text(strip=True) for div in headline_divs if div.get_text(strip=True)]
 
-# Find headlines
-headlines = soup.select("h2, h3, .headline, .title")
+file_path = os.path.join(os.getcwd(), "headlines.txt")
+with open(file_path, "w", encoding="utf-8") as f:
+    for headline in headlines:
+        f.write(headline + "\n")
 
-# Set path to save file on Desktop
-desktop_path = os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop")
-file_path = os.path.join(desktop_path, "headlines.txt")
+print(f'✅ {len(headlines)} headlines saved to: {file_path}')
 
-# Write headlines
-if headlines:
-    with open(file_path, "w", encoding="utf-8") as file:
-        count = 0
-        for h in headlines:
-            text = h.get_text(strip=True)
-            if text:
-                file.write(text + "\n")
-                count += 1
-            if count == 10:  # Only top 10 headlines
-                break
-    print(f"✅ Headlines saved to: {file_path}")
-else:
-    print("❌ No valid headlines found.")
